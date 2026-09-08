@@ -2,6 +2,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { useAuth } from '../context/useAuth';
 import { Icon } from './Icons';
+import ThemeToggle from './ThemeToggle';
 
 const employeeLinks = [
   { label: 'Dashboard', icon: 'dashboard', to: '/employee' },
@@ -27,7 +28,7 @@ export default function AppShell({ children }) {
       <aside className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
         <div className="brand-block">
           <div className="brand-mark">
-            <Icon name="users" size={23} />
+            <Icon name="brandLogo" size={23} strokeWidth={2} />
           </div>
           <div>
             <div className="brand-name">Attendly</div>
@@ -83,6 +84,7 @@ export default function AppShell({ children }) {
           </div>
 
           <div className="topbar-actions">
+            <ThemeToggle />
             <div className="profile-menu">
               <div className="avatar">{user?.name?.charAt(0)?.toUpperCase() || 'U'}</div>
               <div className="profile-text">

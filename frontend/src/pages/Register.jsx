@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import { Icon } from '../components/Icons';
+import ThemeToggle from '../components/ThemeToggle';
 
 const initialForm = {
   name: '',
@@ -40,10 +41,11 @@ export default function Register() {
 
   return (
     <div className="auth-page auth-page-register">
+      <ThemeToggle className="auth-theme-toggle" />
       <div className="auth-layout auth-layout-register">
         <section className="auth-intro">
           <div className="auth-brand">
-            <div className="auth-brand-mark"><Icon name="users" size={25} /></div>
+            <div className="auth-brand-mark"><Icon name="brandLogo" size={25} strokeWidth={2} /></div>
             <span>Attendly</span>
           </div>
           <div className="auth-intro-copy">

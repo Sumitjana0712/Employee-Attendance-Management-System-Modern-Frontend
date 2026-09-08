@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import { Icon } from '../components/Icons';
+import ThemeToggle from '../components/ThemeToggle';
 
 export default function Login() {
   const [form, setForm] = useState({ email: '', password: '' });
@@ -28,13 +29,14 @@ export default function Login() {
 
   return (
     <div className="auth-page">
+      <ThemeToggle className="auth-theme-toggle" />
       <div className="auth-decoration auth-decoration-one" />
       <div className="auth-decoration auth-decoration-two" />
 
       <div className="auth-layout">
         <section className="auth-intro">
           <div className="auth-brand">
-            <div className="auth-brand-mark"><Icon name="users" size={25} /></div>
+            <div className="auth-brand-mark"><Icon name="brandLogo" size={25} strokeWidth={2} /></div>
             <span>Attendly</span>
           </div>
           <div className="auth-intro-copy">
@@ -52,7 +54,7 @@ export default function Login() {
         <section className="auth-card-wrap">
           <div className="auth-card">
             <div className="auth-card-heading">
-              <div className="mobile-auth-logo"><Icon name="users" size={21} /></div>
+              <div className="mobile-auth-logo"><Icon name="brandLogo" size={21} strokeWidth={2} /></div>
               <h2>Welcome back</h2>
               <p>Sign in to continue to your dashboard.</p>
             </div>

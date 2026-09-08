@@ -40,11 +40,6 @@ export function Icon({ name, size = 20, strokeWidth = 1.9, className = '' }) {
         <path d="M14 2v4h4M8 11h6M8 15h6M8 19h4" />
       </>
     ),
-    building: (
-      <>
-        <path d="M4 21V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16M2 21h20M8 7h2M14 7h2M8 11h2M14 11h2M8 15h2M14 15h2M10 21v-3h4v3" />
-      </>
-    ),
     clock: (
       <>
         <circle cx="12" cy="12" r="9" />
@@ -62,7 +57,6 @@ export function Icon({ name, size = 20, strokeWidth = 1.9, className = '' }) {
     menu: <path d="M4 6h16M4 12h16M4 18h16" />,
     plus: <path d="M12 5v14M5 12h14" />,
     arrowRight: <path d="M5 12h14M13 6l6 6-6 6" />,
-    arrowLeft: <path d="M19 12H5M11 18l-6-6 6-6" />,
     refresh: (
       <>
         <path d="M20 11a8.1 8.1 0 0 0-14.8-3L3 11" />
@@ -96,18 +90,12 @@ export function Icon({ name, size = 20, strokeWidth = 1.9, className = '' }) {
       </>
     ),
     chevronDown: <path d="m6 9 6 6 6-6" />,
-    chevronRight: <path d="m9 18 6-6-6-6" />,
     trendUp: <path d="m4 16 5-5 4 4 7-8M16 7h4v4" />,
-    briefcase: (
+    brandLogo: (
       <>
-        <rect x="3" y="7" width="18" height="13" rx="2" />
-        <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2" />
-      </>
-    ),
-    user: (
-      <>
-        <circle cx="12" cy="8" r="4" />
-        <path d="M4 21a8 8 0 0 1 16 0" />
+        <rect x="4" y="5" width="16" height="15" rx="3" />
+        <path d="M8 3v4M16 3v4M4 10h16" />
+        <path d="M8.5 14.5 11 17l5-5" />
       </>
     ),
   };
