@@ -64,6 +64,7 @@ export default function EmployeeDashboard() {
 
   const enrollFace = async (faceDescriptor) => {
     setBusy(true);
+    setMessage({ type: '', text: '' });
     try {
       const { data } = await api.post('/auth/face/enroll', { faceDescriptor });
       setUser(data.user);
@@ -75,7 +76,21 @@ export default function EmployeeDashboard() {
   };
 
   const handleLeaveSubmit = async (event) => {
-    event.preventEvent;
+    event.preventDefault();
+    if (leaveForm.toDate < leaveForm.fromDate) {
+      setMessage({ type: 'error', text: 'The end date must be on or after the start date.' });
+      return;
+    }
+    setBusy(true);
+    setMessage({ type: '', text: '' });
+    try {
+      await api.post('/leave/apply', leaveForm);
+      setLeaveForm({ fromDate: '', toDate: '', reason: '' });
+      await loadAll();
+      setMessage({ type: 'success', text: 'Leave request submitted successfully.' });
+    } catch (error) {
+      setMessage({ type: 'error', text: getErrorMessage(error, 'Unable to submit leave request.') });
+    } finally { setBusy(false); }
   };
 
   const attendanceRate = useMemo(() => {
@@ -115,14 +130,11 @@ export default function EmployeeDashboard() {
       </section>
 
       <div className="content-grid two-column">
-        <section className="panel leave-panel"><PanelHeader title="Apply for leave" subtitle="Submit a new leave request for HR review." icon="leave" /><form onSubmit={handleLeaveSubmit} className="leave-form"><Field label="From" htmlFor="leave-from"><input id="leave-from" type="date" required /></Field><Field label="To" htmlFor="leave-to"><input id="leave-to" type="date" required /></Field><Field label="Reason" htmlFor="leave-reason"><textarea id="leave-reason" required rows="4" /></Field><button className="primary-button" type="submit">Submit request</button></form></section>
-        <section className="panel"><PanelHeader title="Leave requests" subtitle="Track the status of your submitted requests." icon="calendar" /><div className="list-container">{leaves.length === 0 ? <EmptyState text="No leave requests yet." /> : leaves.slice(0, 6).map((leave) => <div className="leave-row" key={leave._id}><div><strong>{formatDate(leave.fromDate)} — {formatDate(leave.toDate)}</strong><span>{leave.daysCount} days · {leave.reason}</span></div><StatusBadge status={leave.status} /></div>)}</div></section>
+        <section className="panel leave-panel"><PanelHeader title="Apply for leave" subtitle="Submit a new leave request for HR review." icon="leave" /><form onSubmit={handleLeaveSubmit} className="leave-form"><div className="form-grid-two"><Field label="From" htmlFor="leave-from"><input id="leave-from" type="date" required value={leaveForm.fromDate} onChange={(event) => setLeaveForm({ ...leaveForm, fromDate: event.target.value })} /></Field><Field label="To" htmlFor="leave-to"><input id="leave-to" type="date" required value={leaveForm.toDate} onChange={(event) => setLeaveForm({ ...leaveForm, toDate: event.target.value })} /></Field></div><Field label="Reason" htmlFor="leave-reason"><textarea id="leave-reason" required rows="4" value={leaveForm.reason} onChange={(event) => setLeaveForm({ ...leaveForm, reason: event.target.value })} placeholder="Tell HR why you need leave..." /></Field><button className="primary-button" type="submit" disabled={busy}><Icon name="plus" size={17} /> Submit request</button></form></section>
+        <section className="panel"><PanelHeader title="Leave requests" subtitle="Track the status of your submitted requests." icon="calendar" /><div className="list-container">{leaves.length === 0 ? <EmptyState text="No leave requests yet." /> : leaves.slice(0, 6).map((leave) => <div className="leave-row" key={leave._id}><div><strong>{formatDate(leave.fromDate)} — {formatDate(leave.toDate)}</strong><span>{leave.daysCount} {leave.daysCount === 1 ? 'day' : 'days'} · {leave.reason}</span></div><StatusBadge status={leave.status} /></div>)}</div></section>
       </div>
 
-      <section className="panel attendance-history-panel">
-        <PanelHeader title="Recent attendance" subtitle="Your latest attendance records and working hours." icon="calendar" action={<span className="panel-count">{history.length} records</span>} />
-        <div className="table-wrap"><table className="data-table"><thead><tr><th>Date</th><th>Check in</th><th>Check out</th><th>Working hours</th><th>Status</th></tr></thead><tbody>{history.length === 0 ? <tr><td colSpan="5"><EmptyState text="No attendance records yet." /></td></tr> : history.slice(0, 10).map((record) => <tr key={record._id}><td><strong>{formatDate(record.date)}</strong></td><td>{formatTime(record.checkIn)}</td><td>{formatTime(record.checkOut)}</td><td>{record.workingHours || 0} hrs</td><td><StatusBadge status={record.status} /></td></tr>)}</tbody></table></div>
-      </section>
+      <section className="panel attendance-history-panel"><PanelHeader title="Recent attendance" subtitle="Your latest attendance records and working hours." icon="calendar" action={<span className="panel-count">{history.length} records</span>} /><div className="table-wrap"><table className="data-table"><thead><tr><th>Date</th><th>Check in</th><th>Check out</th><th>Working hours</th><th>Status</th></tr></thead><tbody>{history.length === 0 ? <tr><td colSpan="5"><EmptyState text="No attendance records yet." /></td></tr> : history.slice(0, 10).map((record) => <tr key={record._id}><td><strong>{formatDate(record.date)}</strong></td><td>{formatTime(record.checkIn)}</td><td>{formatTime(record.checkOut)}</td><td>{record.workingHours || 0} hrs</td><td><StatusBadge status={record.status} /></td></tr>)}</tbody></table></div></section>
     </div>
   );
 }
