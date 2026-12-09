@@ -4,7 +4,11 @@ const User = require('../models/User');
 const { protect, authorize } = require('../middleware/auth');
 
 const router = express.Router();
-const isValidDescriptor = (descriptor) => Array.isArray(descriptor) && descriptor.length === 128 && descriptor.every(Number.isFinite);
+
+const todayStr = () => new Date().toISOString().split('T')[0];
+
+const isValidDescriptor = (descriptor) =>
+  Array.isArray(descriptor) && descriptor.length === 128 && descriptor.every(Number.isFinite);
 
 const verifyFace = async (userId, capturedDescriptor) => {
   const user = await User.findById(userId).select('+faceDescriptor');
@@ -21,7 +25,18 @@ const verifyFace = async (userId, capturedDescriptor) => {
     : { allowed: false, message: 'Face did not match. Please try again.' };
 };
 
-const todayStr = () => new Date().toISOString().split('T')[0];
+const computeHoursAndStatus = (checkIn, checkOut) => {
+  const FULL_DAY_HOURS = Number(process.env.FULL_DAY_HOURS) || 8;
+  const HALF_DAY_MIN_HOURS = Number(process.env.HALF_DAY_MIN_HOURS) || 4;
+  const [lateHour, lateMin] = (process.env.LATE_AFTER_TIME || '10:00').split(':').map(Number);
+  const workingHours = Math.round(((checkOut - checkIn) / 3600000) * 100) / 100;
+  const lateThreshold = new Date(checkIn);
+  lateThreshold.setHours(lateHour, lateMin, 0, 0);
+
+  if (workingHours < HALF_DAY_MIN_HOURS) return { workingHours, status: 'Half-day', leaveDeducted: 0.5 };
+  if (checkIn > lateThreshold) return { workingHours, status: 'Late', leaveDeducted: 0 };
+  return { workingHours, status: 'Present', leaveDeducted: 0 };
+};
 
 router.post('/check-in', protect, async (req, res) => {
   try {
@@ -30,14 +45,12 @@ router.post('/check-in', protect, async (req, res) => {
 
     const date = todayStr();
     let record = await Attendance.findOne({ employee: req.user._id, date });
-
     if (record && record.checkIn) return res.status(400).json({ message: 'Already checked in today' });
     if (!record) record = new Attendance({ employee: req.user._id, date });
 
     record.checkIn = new Date();
     record.status = 'Present';
     await record.save();
-
     res.status(201).json({ message: 'Checked in successfully', attendance: record });
   } catch (err) {
     res.status(500).json({ message: 'Check-in failed', error: err.message });
@@ -55,10 +68,14 @@ router.post('/check-out', protect, async (req, res) => {
     if (record.checkOut) return res.status(400).json({ message: 'Already checked out today' });
 
     record.checkOut = new Date();
-    const workingHours = Math.round(((record.checkOut - record.checkIn) / 3600000) * 100) / 100;
+    const { workingHours, status, leaveDeducted } = computeHoursAndStatus(record.checkIn, record.checkOut);
     record.workingHours = workingHours;
-    record.status = workingHours < 4 ? 'Half-day' : 'Present';
+    record.status = status;
+    record.leaveDeducted = leaveDeducted;
     await record.save();
+    if (leaveDeducted > 0) {
+      await User.findByIdAndUpdate(req.user._id, { $inc: { leaveBalance: -leaveDeducted } });
+    }
 
     res.json({ message: 'Checked out successfully', attendance: record });
   } catch (err) {
