@@ -13,6 +13,12 @@ const userSchema = new mongoose.Schema(
       type: Number,
       default: () => Number(process.env.DEFAULT_ANNUAL_LEAVE_BALANCE) || 20,
     },
+    faceDescriptor: {
+      type: [Number],
+      default: undefined,
+      select: false,
+    },
+    faceEnrolled: { type: Boolean, default: false },
     isActive: { type: Boolean, default: true },
   },
   { timestamps: true }
@@ -47,6 +53,7 @@ userSchema.methods.toSafeObject = function () {
     department: this.department,
     employeeId: this.employeeId,
     leaveBalance: this.leaveBalance,
+    faceEnrolled: this.faceEnrolled,
     isActive: this.isActive,
     createdAt: this.createdAt,
   };

@@ -10,10 +10,15 @@ const signToken = (user) =>
     expiresIn: process.env.JWT_EXPIRES_IN || '7d',
   });
 
+const isValidDescriptor = (descriptor) =>
+  Array.isArray(descriptor) && descriptor.length === 128 && descriptor.every(Number.isFinite);
+
+const faceDistance = (left, right) =>
+  Math.sqrt(left.reduce((sum, value, index) => sum + (value - right[index]) ** 2, 0));
 
 router.post('/register', async (req, res) => {
   try {
-    const { name, email, password, department, role } = req.body;
+    const { name, email, password, department, role, faceDescriptor } = req.body;
 
     if (!name || !email || !password) {
       return res.status(400).json({ message: 'Name, email and password are required' });
@@ -24,14 +29,19 @@ router.post('/register', async (req, res) => {
       return res.status(400).json({ message: 'An account with this email already exists' });
     }
 
-    const safeRole = role === 'hr' ? 'hr' : 'employee';
+    if (faceDescriptor && !isValidDescriptor(faceDescriptor)) {
+      return res.status(400).json({ message: 'The face profile is invalid. Please try again.' });
+    }
 
+    const safeRole = role === 'hr' ? 'hr' : 'employee';
     const user = await User.create({
       name,
       email,
       password,
       department,
       role: safeRole,
+      faceDescriptor: faceDescriptor || undefined,
+      faceEnrolled: Boolean(faceDescriptor),
     });
 
     const token = signToken(user);
@@ -48,7 +58,7 @@ router.post('/login', async (req, res) => {
       return res.status(400).json({ message: 'Email and password are required' });
     }
 
-    const user = await User.findOne({ email: email.toLowerCase() });
+    const user = await User.findOne({ email: email.toLoweredCase() }).select('+faceDescriptor');
     if (!user || !(await user.comparePassword(password))) {
       return res.status(401).json({ message: 'Invalid email or password' });
     }
@@ -60,6 +70,54 @@ router.post('/login', async (req, res) => {
     res.json({ token, user: user.toSafeObject() });
   } catch (err) {
     res.status(500).json({ message: 'Login failed', error: err.message });
+  }
+});
+
+router.post('/face-login', async (req, res) => {
+  try {
+    const { faceDescriptor } = req.body;
+    if (!isValidDescriptor(faceDescriptor)) {
+      return res.status(400).json({ message: 'No valid face profile was captured.' });
+    }
+
+    const users = await User.find({ faceEnrolled: true, isActive: true }).select('+faceDescriptor');
+    let match = null;
+    let closestDistance = 0.45;
+
+    for (const user of users) {
+      if (!isValidDescriptor(user.faceDescriptor)) continue;
+      const distance = faceDistance(faceDescriptor, user.faceDescriptor);
+      if (distance < closestDistance) {
+        closestDistance = distance;
+        match = user;
+      }
+    }
+
+    if (!match) {
+      return res.status(401).json({ message: 'Face not recognized. Try again or use your password.' });
+    }
+
+    const token = signToken(match);
+    res.json({ token, user: match.toSafeObject() });
+  } catch (err) {
+    res.status(500).json({ message: 'Face login failed', error: err.message });
+  }
+});
+
+router.post('/face/enroll', protect, async (req, res) => {
+  try {
+    const { faceDescriptor } = req.body;
+    if (!isValidDescriptor(faceDescriptor)) {
+      return res.status(400).json({ message: 'A clear face profile could not be captured.' });
+    }
+
+    req.user.faceDescriptor = faceDescriptor;
+    req.user.faceEnrolled = true;
+    await req.user.save();
+
+    res.json({ message: 'Face profile enrolled successfully', user: req.user.toSafeObject() });
+  } catch (err) {
+    res.status(500).json({ message: 'Face enrollment failed', error: err.message });
   }
 });
 
